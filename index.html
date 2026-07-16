@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Management System</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#25324a; --accent:#38bdf8; --accent2:#22c55e;
+    --danger:#f87171; --text:#e2e8f0; --muted:#94a3b8; --border:#334155;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);}
+  header{background:var(--panel);padding:18px 28px;border-bottom:1px solid var(--border);}
+  header h1{margin:0;font-size:22px;}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px;}
+  nav{display:flex;gap:6px;background:var(--panel);padding:0 24px;border-bottom:1px solid var(--border);}
+  nav button{background:none;border:none;color:var(--muted);padding:12px 18px;cursor:pointer;font-size:14px;border-bottom:2px solid transparent;}
+  nav button.active{color:var(--accent);border-bottom:2px solid var(--accent);}
+  main{max-width:1100px;margin:0 auto;padding:24px;}
+  .tab{display:none;}
+  .tab.active{display:block;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:18px;}
+  .card h2{margin-top:0;font-size:16px;color:var(--accent);}
+  .row{display:flex;gap:10px;flex-wrap:wrap;}
+  .row > div{flex:1;min-width:150px;}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;}
+  input,select{width:100%;padding:8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:13px;}
+  button.btn{background:var(--accent);color:#03202f;border:none;padding:9px 16px;border-radius:6px;cursor:pointer;font-weight:600;font-size:13px;margin-top:10px;}
+  button.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border);}
+  button.btn.danger{background:var(--danger);color:#2a0a0a;}
+  button.btn.small{padding:5px 10px;font-size:12px;margin:2px;}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid var(--border);}
+  th{color:var(--muted);font-weight:600;}
+  .msg{padding:10px 14px;border-radius:6px;margin-top:12px;font-size:13px;display:none;}
+  .msg.show{display:block;}
+  .msg.ok{background:#062e1a;color:var(--accent2);border:1px solid #14532d;}
+  .msg.err{background:#2e0a0a;color:var(--danger);border:1px solid #7f1d1d;}
+  .badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;margin-right:4px;}
+  .badge.full{background:#3a1414;color:var(--danger);}
+  .badge.open{background:#0c2f1c;color:var(--accent2);}
+  .muted{color:var(--muted);font-size:12px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:800px){.grid2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎓 Student Management System</h1>
+  <p>OOP-based Course Registration Engine — Student · Course · Registration · Registrar</p>
+</header>
+
+<nav>
+  <button class="tab-btn active" data-tab="courses">Courses</button>
+  <button class="tab-btn" data-tab="students">Students</button>
+  <button class="tab-btn" data-tab="registration">Registration</button>
+  <button class="tab-btn" data-tab="registrar">Registrar / Reports</button>
+</nav>
+
+<main>
+
+  <!-- COURSES TAB -->
+  <div class="tab active" id="tab-courses">
+    <div class="card">
+      <h2>Add / Update Course</h2>
+      <div class="row">
+        <div><label>Course Code</label><input id="c-code" placeholder="CS101"></div>
+        <div><label>Title</label><input id="c-title" placeholder="Intro to Programming"></div>
+        <div><label>Credits</label><input id="c-credits" type="number" min="1" value="3"></div>
+      </div>
+      <div class="row">
+        <div><label>Instructor</label><input id="c-instructor" placeholder="Dr. Smith"></div>
+        <div><label>Capacity</label><input id="c-capacity" type="number" min="1" value="3"></div>
+        <div><label>Prerequisites (comma separated codes)</label><input id="c-prereq" placeholder="CS100"></div>
+      </div>
+      <button class="btn" onclick="UI.addOrUpdateCourse()">Save Course</button>
+      <div id="c-msg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Course Catalog</h2>
+      <div class="row">
+        <div><label>Search by code or title</label><input id="c-search" oninput="UI.renderCourses()" placeholder="Type to search..."></div>
+      </div>
+      <table>
+        <thead><tr><th>Code</th><th>Title</th><th>Credits</th><th>Instructor</th><th>Prereqs</th><th>Seats</th><th></th></tr></thead>
+        <tbody id="courses-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- STUDENTS TAB -->
+  <div class="tab" id="tab-students">
+    <div class="card">
+      <h2>Register New Student</h2>
+      <div class="row">
+        <div><label>Student ID</label><input id="s-id" placeholder="S001"></div>
+        <div><label>Name</label><input id="s-name" placeholder="Jane Doe"></div>
+        <div><label>Email</label><input id="s-email" placeholder="jane@mail.com"></div>
+        <div><label>Max Credits / Semester</label><input id="s-maxcredits" type="number" min="1" value="18"></div>
+      </div>
+      <button class="btn" onclick="UI.addStudent()">Add Student</button>
+      <div id="s-msg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Student Directory</h2>
+      <div class="row">
+        <div><label>Search by ID or name</label><input id="s-search" oninput="UI.renderStudents()" placeholder="Type to search..."></div>
+      </div>
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Credit Limit</th><th>Used Credits</th><th>Registered Courses</th></tr></thead>
+        <tbody id="students-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- REGISTRATION TAB -->
+  <div class="tab" id="tab-registration">
+    <div class="grid2">
+      <div class="card">
+        <h2>Register Student for Course</h2>
+        <div class="row">
+          <div><label>Student</label><select id="r-student"></select></div>
+          <div><label>Course</label><select id="r-course"></select></div>
+        </div>
+        <button class="btn" onclick="UI.registerCourse()">Register</button>
+        <div id="r-msg" class="msg"></div>
+      </div>
+
+      <div class="card">
+        <h2>Drop Course</h2>
+        <div class="row">
+          <div><label>Student</label><select id="d-student"></select></div>
+          <div><label>Course</label><select id="d-course"></select></div>
+        </div>
+        <button class="btn danger" onclick="UI.dropCourse()">Drop</button>
+        <div id="d-msg" class="msg"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Student's Registered Courses</h2>
+      <div class="row">
+        <div><label>Select Student</label><select id="v-student" onchange="UI.renderStudentCourses()"></select></div>
+      </div>
+      <table>
+        <thead><tr><th>Code</th><th>Title</th><th>Credits</th><th>Instructor</th></tr></thead>
+        <tbody id="view-courses-table"></tbody>
+      </table>
+      <p class="muted" id="v-summary"></p>
+    </div>
+  </div>
+
+  <!-- REGISTRAR TAB -->
+  <div class="tab" id="tab-registrar">
+    <div class="card">
+      <h2>All Registrations (Registrar View)</h2>
+      <table>
+        <thead><tr><th>Reg ID</th><th>Student</th><th>Course</th><th>Date</th></tr></thead>
+        <tbody id="registrar-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<script>
+/* ============================================================
+   OOP DOMAIN MODEL
+   ============================================================ */
+
+class User {
+  #id; #name; #email;
+  constructor(id, name, email) {
+    this.#id = id; this.#name = name; this.#email = email;
+  }
+  get id() { return this.#id; }
+  get name() { return this.#name; }
+  get email() { return this.#email; }
+}
+
+class Course {
+  #code; #title; #credits; #instructor; #prerequisites; #capacity; #enrolledStudentIds;
+  constructor(code, title, credits, instructor, prerequisites = [], capacity = 30) {
+    this.#code = code;
+    this.#title = title;
+    this.#credits = credits;
+    this.#instructor = instructor;
+    this.#prerequisites = prerequisites;
+    this.#capacity = capacity;
+    this.#enrolledStudentIds = [];
+  }
+  get code() { return this.#code; }
+  get title() { return this.#title; }
+  get credits() { return this.#credits; }
+  get instructor() { return this.#instructor; }
+  get prerequisites() { return [...this.#prerequisites]; }
+  get capacity() { return this.#capacity; }
+  get enrolledCount() { return this.#enrolledStudentIds.length; }
+  isFull() { return this.#enrolledStudentIds.length >= this.#capacity; }
+  hasStudent(studentId) { return this.#enrolledStudentIds.includes(studentId); }
+  addStudent(studentId) { if (!this.hasStudent(studentId)) this.#enrolledStudentIds.push(studentId); }
+  removeStudent(studentId) { this.#enrolledStudentIds = this.#enrolledStudentIds.filter(id => id !== studentId); }
+  update({ title, credits, instructor, prerequisites, capacity }) {
+    if (title !== undefined) this.#title = title;
+    if (credits !== undefined) this.#credits = credits;
+    if (instructor !== undefined) this.#instructor = instructor;
+    if (prerequisites !== undefined) this.#prerequisites = prerequisites;
+    if (capacity !== undefined) this.#capacity = capacity;
+  }
+}
+
+class Student extends User {
+  #maxCredits; #registeredCourseCodes; #completedCourseCodes;
+  constructor(id, name, email, maxCredits) {
+    super(id, name, email);
+    this.#maxCredits = maxCredits;
+    this.#registeredCourseCodes = [];
+    this.#completedCourseCodes = [];
+  }
+  get maxCredits() { return this.#maxCredits; }
+  get registeredCourseCodes() { return [...this.#registeredCourseCodes]; }
+  get completedCourseCodes() { return [...this.#completedCourseCodes]; }
+  isRegisteredIn(code) { return this.#registeredCourseCodes.includes(code); }
+  hasCompleted(code) { return this.#completedCourseCodes.includes(code); }
+  addRegisteredCourse(code) { if (!this.isRegisteredIn(code)) this.#registeredCourseCodes.push(code); }
+  removeRegisteredCourse(code) { this.#registeredCourseCodes = this.#registeredCourseCodes.filter(c => c !== code); }
+  markCompleted(code) { if (!this.hasCompleted(code)) this.#completedCourseCodes.push(code); }
+  getUsedCredits(courseMap) {
+    return this.#registeredCourseCodes.reduce((sum, code) => sum + (courseMap[code]?.credits || 0), 0);
+  }
+}
+
+class Registration {
+  #id; #student; #course; #date;
+  constructor(id, student, course, date = new Date()) {
+    this.#id = id; this.#student = student; this.#course = course; this.#date = date;
+  }
+  get id() { return this.#id; }
+  get student() { return this.#student; }
+  get course() { return this.#course; }
+  get date() { return this.#date; }
+}
+
+// Registrar: inherits from base User, has elevated management capabilities
+class Registrar extends User {
+  constructor(id, name, email) { super(id, name, email); }
+  addCourse(system, course) { return system.addCourse(course); }
+  removeCourse(system, code) { return system.removeCourse(code); }
+  updateCourse(system, code, updates) { return system.updateCourse(code, updates); }
+  viewAllRegistrations(system) { return system.getAllRegistrations(); }
+}
+
+/* ============================================================
+   SYSTEM (encapsulates all records + business rules)
+   ============================================================ */
+
+class StudentManagementSystem {
+  #students; #courses; #registrations; #regCounter;
+  constructor() {
+    this.#students = {};      // id -> Student
+    this.#courses = {};       // code -> Course
+    this.#registrations = []; // Registration[]
+    this.#regCounter = 1;
+  }
+
+  // ---- Course Management ----
+  addCourse(course) {
+    if (this.#courses[course.code]) throw new Error(`Course ${course.code} already exists.`);
+    this.#courses[course.code] = course;
+  }
+  removeCourse(code) {
+    if (!this.#courses[code]) throw new Error(`Course ${code} not found.`);
+    delete this.#courses[code];
+  }
+  updateCourse(code, updates) {
+    const course = this.#courses[code];
+    if (!course) throw new Error(`Course ${code} not found.`);
+    course.update(updates);
+  }
+  searchCourses(query) {
+    const q = query.trim().toLowerCase();
+    const list = Object.values(this.#courses);
+    if (!q) return list;
+    return list.filter(c => c.code.toLowerCase().includes(q) || c.title.toLowerCase().includes(q));
+  }
+  getCourse(code) { return this.#courses[code]; }
+  getAllCourses() { return Object.values(this.#courses); }
+
+  // ---- Student Management ----
+  registerStudent(student) {
+    if (this.#students[student.id]) throw new Error(`Student ${student.id} already exists.`);
+    this.#students[student.id] = student;
+  }
+  searchStudents(query) {
+    const q = query.trim().toLowerCase();
+    const list = Object.values(this.#students);
+    if (!q) return list;
+    return list.filter(s => s.id.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
+  }
+  getStudent(id) { return this.#students[id]; }
+  getAllStudents() { return Object.values(this.#students); }
+
+  // ---- Course Registration ----
+  registerForCourse(studentId, courseCode) {
+    const student = this.#students[studentId];
+    const course = this.#courses[courseCode];
+    if (!student) throw new Error('Student not found.');
+    if (!course) throw new Error('Course not found.');
+    if (student.isRegisteredIn(courseCode)) throw new Error(`${student.name} is already registered for ${courseCode}.`);
+    if (course.isFull()) throw new Error(`Course ${courseCode} has reached capacity (${course.capacity}).`);
+
+    // Prerequisite check
+    const missing = course.prerequisites.filter(p => !student.hasCompleted(p));
+    if (missing.length > 0) throw new Error(`Missing prerequisite(s): ${missing.join(', ')}.`);
+
+    // Credit limit check
+    const courseMap = this.#courses;
+    const projected = student.getUsedCredits(courseMap) + course.credits;
+    if (projected > student.maxCredits) {
+      throw new Error(`Registering would exceed credit limit (${projected}/${student.maxCredits}).`);
+    }
+
+    // All checks passed -> commit
+    student.addRegisteredCourse(courseCode);
+    course.addStudent(studentId);
+    const reg = new Registration(this.#regCounter++, student, course, new Date());
+    this.#registrations.push(reg);
+    return reg;
+  }
+
+  dropCourse(studentId, courseCode) {
+    const student = this.#students[studentId];
+    const course = this.#courses[courseCode];
+    if (!student) throw new Error('Student not found.');
+    if (!course) throw new Error('Course not found.');
+    if (!student.isRegisteredIn(courseCode)) throw new Error(`${student.name} is not registered for ${courseCode}.`);
+
+    student.removeRegisteredCourse(courseCode);
+    course.removeStudent(studentId);
+    this.#registrations = this.#registrations.filter(
+      r => !(r.student.id === studentId && r.course.code === courseCode)
+    );
+  }
+
+  getStudentCourses(studentId) {
+    const student = this.#students[studentId];
+    if (!student) return [];
+    return student.registeredCourseCodes.map(code => this.#courses[code]).filter(Boolean);
+  }
+
+  getAllRegistrations() { return [...this.#registrations]; }
+}
+
+/* ============================================================
+   SEED DATA + UI GLUE
+   ============================================================ */
+
+const system = new StudentManagementSystem();
+const registrar = new Registrar('R001', 'Head Registrar', 'registrar@school.edu');
+
+// seed courses
+[
+  new Course('CS100', 'Foundations of Computing', 3, 'Dr. Patel', [], 2),
+  new Course('CS101', 'Intro to Programming', 3, 'Dr. Smith', ['CS100'], 3),
+  new Course('CS201', 'Data Structures', 4, 'Dr. Lee', ['CS101'], 2),
+  new Course('MATH101', 'Calculus I', 4, 'Dr. Nguyen', [], 30),
+].forEach(c => system.addCourse(c));
+
+// seed students
+[
+  new Student('S001', 'Aisha Khan', 'aisha@mail.com', 12),
+  new Student('S002', 'Ben Carter', 'ben@mail.com', 18),
+].forEach(s => system.registerStudent(s));
+
+// give S001 credit for CS100 already (so the CS101 prerequisite is satisfied for demo purposes)
+system.getStudent('S001').markCompleted('CS100');
+
+const UI = {
+  showMsg(id, text, ok) {
+    const el = document.getElementById(id);
+    el.textContent = text;
+    el.className = 'msg show ' + (ok ? 'ok' : 'err');
+    setTimeout(() => el.classList.remove('show'), 4000);
+  },
+
+  addOrUpdateCourse() {
+    const code = document.getElementById('c-code').value.trim();
+    const title = document.getElementById('c-title').value.trim();
+    const credits = parseInt(document.getElementById('c-credits').value, 10);
+    const instructor = document.getElementById('c-instructor').value.trim();
+    const capacity = parseInt(document.getElementById('c-capacity').value, 10) || 30;
+    const prereq = document.getElementById('c-prereq').value
+      .split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+
+    if (!code || !title || !credits) {
+      return UI.showMsg('c-msg', 'Course code, title and credits are required.', false);
+    }
+    try {
+      const existing = system.getCourse(code.toUpperCase());
+      if (existing) {
+        system.updateCourse(code.toUpperCase(), { title, credits, instructor, prerequisites: prereq, capacity });
+        UI.showMsg('c-msg', `Course ${code.toUpperCase()} updated.`, true);
+      } else {
+        system.addCourse(new Course(code.toUpperCase(), title, credits, instructor, prereq, capacity));
+        UI.showMsg('c-msg', `Course ${code.toUpperCase()} added.`, true);
+      }
+      UI.renderAll();
+    } catch (e) {
+      UI.showMsg('c-msg', e.message, false);
+    }
+  },
+
+  removeCourse(code) {
+    try {
+      system.removeCourse(code);
+      UI.renderAll();
+    } catch (e) { alert(e.message); }
+  },
+
+  renderCourses() {
+    const q = document.getElementById('c-search').value;
+    const list = system.searchCourses(q);
+    document.getElementById('courses-table').innerHTML = list.map(c => `
+      <tr>
+        <td>${c.code}</td>
+        <td>${c.title}</td>
+        <td>${c.credits}</td>
+        <td>${c.instructor || '-'}</td>
+        <td class="muted">${c.prerequisites.join(', ') || '—'}</td>
+        <td>${c.enrolledCount}/${c.capacity} <span class="badge ${c.isFull() ? 'full' : 'open'}">${c.isFull() ? 'FULL' : 'OPEN'}</span></td>
+        <td><button class="btn small danger" onclick="UI.removeCourse('${c.code}')">Remove</button></td>
+      </tr>`).join('') || `<tr><td colspan="7" class="muted">No courses found.</td></tr>`;
+  },
+
+  addStudent() {
+    const id = document.getElementById('s-id').value.trim().toUpperCase();
+    const name = document.getElementById('s-name').value.trim();
+    const email = document.getElementById('s-email').value.trim();
+    const maxCredits = parseInt(document.getElementById('s-maxcredits').value, 10);
+    if (!id || !name || !maxCredits) return UI.showMsg('s-msg', 'ID, name and max credits are required.', false);
+    try {
+      system.registerStudent(new Student(id, name, email, maxCredits));
+      UI.showMsg('s-msg', `Student ${id} registered.`, true);
+      ['s-id','s-name','s-email'].forEach(f => document.getElementById(f).value = '');
+      UI.renderAll();
+    } catch (e) {
+      UI.showMsg('s-msg', e.message, false);
+    }
+  },
+
+  renderStudents() {
+    const q = document.getElementById('s-search').value;
+    const list = system.searchStudents(q);
+    document.getElementById('students-table').innerHTML = list.map(s => `
+      <tr>
+        <td>${s.id}</td>
+        <td>${s.name}</td>
+        <td class="muted">${s.email || '-'}</td>
+        <td>${s.maxCredits}</td>
+        <td>${s.getUsedCredits(Object.fromEntries(system.getAllCourses().map(c => [c.code, c])))}</td>
+        <td class="muted">${s.registeredCourseCodes.join(', ') || '—'}</td>
+      </tr>`).join('') || `<tr><td colspan="6" class="muted">No students found.</td></tr>`;
+  },
+
+  fillSelects() {
+    const students = system.getAllStudents();
+    const courses = system.getAllCourses();
+    const studentOpts = students.map(s => `<option value="${s.id}">${s.id} — ${s.name}</option>`).join('');
+    const courseOpts = courses.map(c => `<option value="${c.code}">${c.code} — ${c.title}</option>`).join('');
+    ['r-student', 'd-student', 'v-student'].forEach(id => document.getElementById(id).innerHTML = studentOpts);
+    ['r-course', 'd-course'].forEach(id => document.getElementById(id).innerHTML = courseOpts);
+  },
+
+  registerCourse() {
+    const studentId = document.getElementById('r-student').value;
+    const courseCode = document.getElementById('r-course').value;
+    try {
+      const reg = system.registerForCourse(studentId, courseCode);
+      UI.showMsg('r-msg', `Registered! Reg #${reg.id} — ${reg.student.name} → ${reg.course.code}`, true);
+      UI.renderAll();
+    } catch (e) {
+      UI.showMsg('r-msg', e.message, false);
+    }
+  },
+
+  dropCourse() {
+    const studentId = document.getElementById('d-student').value;
+    const courseCode = document.getElementById('d-course').value;
+    try {
+      system.dropCourse(studentId, courseCode);
+      UI.showMsg('d-msg', `Dropped ${courseCode} for student ${studentId}.`, true);
+      UI.renderAll();
+    } catch (e) {
+      UI.showMsg('d-msg', e.message, false);
+    }
+  },
+
+  renderStudentCourses() {
+    const studentId = document.getElementById('v-student').value;
+    const student = system.getStudent(studentId);
+    const courses = system.getStudentCourses(studentId);
+    document.getElementById('view-courses-table').innerHTML = courses.map(c => `
+      <tr><td>${c.code}</td><td>${c.title}</td><td>${c.credits}</td><td>${c.instructor || '-'}</td></tr>
+    `).join('') || `<tr><td colspan="4" class="muted">No courses registered.</td></tr>`;
+    if (student) {
+      const used = student.getUsedCredits(Object.fromEntries(system.getAllCourses().map(c => [c.code, c])));
+      document.getElementById('v-summary').textContent = `Credits used: ${used} / ${student.maxCredits}`;
+    }
+  },
+
+  renderRegistrar() {
+    const regs = system.getAllRegistrations();
+    document.getElementById('registrar-table').innerHTML = regs.map(r => `
+      <tr>
+        <td>#${r.id}</td>
+        <td>${r.student.name} (${r.student.id})</td>
+        <td>${r.course.code} — ${r.course.title}</td>
+        <td class="muted">${r.date.toLocaleString()}</td>
+      </tr>`).join('') || `<tr><td colspan="4" class="muted">No registrations yet.</td></tr>`;
+  },
+
+  renderAll() {
+    UI.renderCourses();
+    UI.renderStudents();
+    UI.fillSelects();
+    UI.renderStudentCourses();
+    UI.renderRegistrar();
+  }
+};
+
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+UI.renderAll();
+</script>
+</body>
+</html>
